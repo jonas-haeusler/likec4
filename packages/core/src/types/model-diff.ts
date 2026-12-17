@@ -3,6 +3,7 @@ import type * as aux from './_aux'
 import type { AnyAux } from './_aux'
 import type { Element, Relationship } from './model-logical'
 import type * as scalar from './scalar'
+import type { LayoutedView } from './view'
 import type { ParsedDynamicView } from './view-parsed.dynamic'
 
 /**
@@ -52,6 +53,17 @@ export interface DiffSummary {
   removed: { elements: number; relations: number }
   modified: { elements: number }
   views: DiffViewSummary[]
+}
+
+/**
+ * Diffs of a project with the compare views of the views they change
+ */
+export interface ProjectDiffs {
+  diffs: ReadonlyArray<DiffSummary>
+  /**
+   * Layouted compare views, by diff id, then by view id
+   */
+  views: Readonly<Record<string, Readonly<Record<string, LayoutedView>>>>
 }
 
 /**

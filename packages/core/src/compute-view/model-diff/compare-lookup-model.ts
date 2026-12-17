@@ -28,9 +28,9 @@ function rootFolder(model: LikeC4Model) {
  */
 export function compareLookupModel(
   before: LikeC4Model,
-  input: { diffId: string; mode: CompareViewMode; view: LayoutedView },
+  input: { diffId: DiffId; mode: CompareViewMode; view: LayoutedView },
 ): LikeC4Model {
-  const diff = before.$data.diffs?.[input.diffId as DiffId]
+  const diff = before.$data.diffs?.[input.diffId]
   if (!diff) {
     return before
   }

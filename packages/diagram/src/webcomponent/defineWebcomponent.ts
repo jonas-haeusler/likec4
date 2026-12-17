@@ -8,9 +8,11 @@ type LikeC4ElementProps = {
   browser: boolean
   dynamicViewVariant?: 'diagram' | 'sequence'
   colorScheme?: 'light' | 'dark'
+  diff?: string
+  diffMode?: 'as-is' | 'changes' | 'to-be'
 }
 
-const ObservedAttributes = ['view-id', 'browser', 'dynamic-variant', 'color-scheme'] as const
+const ObservedAttributes = ['view-id', 'browser', 'dynamic-variant', 'color-scheme', 'diff', 'diff-mode'] as const
 
 type AttributeName = (typeof ObservedAttributes)[number]
 
@@ -34,11 +36,19 @@ function readProps(element: HTMLElement): LikeC4ElementProps {
   }
   const dynamicViewVariant = enumAttribute('dynamic-variant', ['diagram', 'sequence'])
   const colorScheme = enumAttribute('color-scheme', ['light', 'dark'])
+  const diff = element.getAttribute('diff')
+  const diffMode = enumAttribute('diff-mode', ['as-is', 'changes', 'to-be'])
   if (dynamicViewVariant) {
     props.dynamicViewVariant = dynamicViewVariant
   }
   if (colorScheme) {
     props.colorScheme = colorScheme
+  }
+  if (diff) {
+    props.diff = diff
+  }
+  if (diffMode) {
+    props.diffMode = diffMode
   }
   return props
 }

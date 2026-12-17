@@ -198,6 +198,11 @@ O pacote `likec4` é tudo de que você precisa para estes exemplos:
 - `likec4/core`: a API de baixo nível do core, com `likec4/core/model`, `likec4/core/types`, `likec4/core/builder`, `likec4/core/compute-view`, `likec4/core/geometry`, `likec4/core/styles` e `likec4/core/utils`
 :::
 
+`LikeC4ModelProvider` aceita a propriedade opcional `diffs`, do tipo `ProjectDiffs`, com os [diffs do modelo](/dsl/diff/) do projeto e suas visões de comparação.
+O campo `diffs` lista os diffs, e o campo `views` contém as visões de comparação com layout, por ID do diff e depois por ID da visão.
+Sem essa propriedade, as visões aparecem sem diffs.
+Os [componentes gerados](#componentes-gerados) e o módulo virtual `likec4:react` do [plugin para Vite](/pt-br/tooling/vite-plugin/) definem essa propriedade por conta própria.
+
 Nos exemplos a seguir, `likec4model` é o modelo preparado de uma das formas acima.
 
 ### LikeC4View
@@ -229,6 +234,12 @@ Um clique na visão a abre em uma janela de navegação, onde é possível explo
 | `injectFontCss` | Injeta CSS com a fonte <a href='https://fontsource.org/fonts/ibm-plex-sans' target='_blank'>IBM Plex Sans Variable</a> pela CDN (padrão `true`).<br/>Defina como `false` para carregar a fonte por conta própria |
 | `where`         | Exibe apenas alguns elementos e relacionamentos; consulte [Filtro](#filtro) |
 | `renderIcon`    | Renderiza os ícones dos elementos; consulte [Ícones](#ícones) |
+| `diff`          | ID do [diff do modelo](/dsl/diff/) a aplicar, dentre os `diffs` do [LikeC4ModelProvider](#likec4modelprovider).<br/>Um ID desconhecido renderiza a visão sem diff e registra um aviso no console do navegador |
+| `diffMode`      | Como mostrar o diff: `as-is` mostra o modelo antes dele, `changes` mostra os dois estados, `to-be` mostra o modelo depois dele (padrão `changes`) |
+
+Quando o `LikeC4ModelProvider` tem diffs, a janela de navegação mostra o [painel de comparação](/dsl/diff/#compare-the-model-before-and-after-the-diff).
+O painel abre com o diff e o modo de `diff` e `diffMode`.
+Sem `diff`, uma visão que existe apenas em um diff aparece com esse diff selecionado.
 
 Consulte [LikeC4ViewProps](https://github.com/likec4/likec4/blob/main/packages/diagram/src/LikeC4View.tsx) para conhecer todas as propriedades.
 
@@ -267,6 +278,7 @@ function App() {
 ```
 
 Consulte [LikeC4Diagram.props.ts](https://github.com/likec4/likec4/blob/main/packages/diagram/src/LikeC4Diagram.props.ts) para conhecer as propriedades e os manipuladores de eventos disponíveis.
+`ReactLikeC4` aceita `diff` e `diffMode` como o [LikeC4View](#likec4view).
 
 ### Filtro
 

@@ -198,6 +198,11 @@ The `likec4` package is all you need for these examples:
 - `likec4/core`: the low-level core API, with `likec4/core/model`, `likec4/core/types`, `likec4/core/builder`, `likec4/core/compute-view`, `likec4/core/geometry`, `likec4/core/styles` and `likec4/core/utils`
 :::
 
+`LikeC4ModelProvider` takes an optional `diffs` prop of type `ProjectDiffs` with the [model diffs](/dsl/diff/) of the project and their compare views.
+Its `diffs` field lists the diffs, and its `views` field holds the layouted compare views by diff id, then by view id.
+Without the prop, the views render without diffs.
+The [generated components](#generated-components) and the `likec4:react` virtual module of the [Vite plugin](/tooling/vite-plugin/) set the prop themselves.
+
 In the examples below, `likec4model` is the model prepared in one of the ways above.
 
 ### LikeC4View
@@ -229,6 +234,12 @@ A click on the view opens it in a popup browser, where you can explore the model
 | `injectFontCss` | Inject CSS with the <a href='https://fontsource.org/fonts/ibm-plex-sans' target='_blank'>IBM Plex Sans Variable</a> font from CDN (default `true`).<br/>Set to `false` to load the font yourself |
 | `where`         | Show only some elements and relationships, see [Filter](#filter) |
 | `renderIcon`    | Render element icons, see [Icons](#icons) |
+| `diff`          | Id of the [model diff](/dsl/diff/) to apply, from the `diffs` of [LikeC4ModelProvider](#likec4modelprovider).<br/>An unknown id renders the view without a diff and logs a warning in the browser console |
+| `diffMode`      | How to show the diff: `as-is` shows the model before it, `changes` shows both states, `to-be` shows the model after it (default `changes`) |
+
+When `LikeC4ModelProvider` has diffs, the popup browser shows the [compare panel](/dsl/diff/#compare-the-model-before-and-after-the-diff).
+The panel opens with the diff and mode of `diff` and `diffMode`.
+Without `diff`, a view that exists only in one diff renders with that diff selected.
 
 See [LikeC4ViewProps](https://github.com/likec4/likec4/blob/main/packages/diagram/src/LikeC4View.tsx) for all properties.
 
@@ -267,6 +278,7 @@ function App() {
 ```
 
 See [LikeC4Diagram.props.ts](https://github.com/likec4/likec4/blob/main/packages/diagram/src/LikeC4Diagram.props.ts) for available properties and event handlers.
+`ReactLikeC4` takes `diff` and `diffMode` like [LikeC4View](#likec4view).
 
 ### Filter
 

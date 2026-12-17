@@ -38,4 +38,55 @@ test.describe('Static build: model diffs', () => {
     await expect(canvas(page)).toBeVisible({ timeout: TIMEOUT_CANVAS })
     await expect(page.locator(MODEL_STATE_SELECTOR)).toHaveCount(0)
   })
+
+  test('web component renders the view with the diff applied', async ({ page }) => {
+    // GIVEN
+    await page.route('**/webcomponent-diff.html', route =>
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<likec4-view view-id="index" diff="rfc1" diff-mode="to-be"></likec4-view>
+               <script src="/model-diffs-views.js"></script>`,
+      }))
+
+    // WHEN
+    await page.goto('/webcomponent-diff.html')
+
+    // THEN
+    await expect(node(page, 'New API')).toBeVisible({ timeout: TIMEOUT_CANVAS })
+    await expect(node(page, 'Legacy API')).toHaveCount(0)
+
+    // WHEN
+    await node(page, 'New API').click()
+    await page.locator('dialog[open]').getByText('As-is', { exact: true }).click()
+
+    // THEN
+    await expect(page.locator('dialog[open] .react-flow__node').filter({ hasText: 'Legacy API' })).toBeVisible()
+  })
+
+  test('web component overlay keeps rfc1 after picking As-is on a view that exists only in rfc1', async ({ page }) => {
+    // GIVEN
+    await page.route('**/webcomponent-owner-diff.html', route =>
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: `<likec4-view view-id="index" diff="rfc1" diff-mode="to-be"></likec4-view>
+               <script src="/model-diffs-views.js"></script>`,
+      }))
+    await page.goto('/webcomponent-owner-diff.html')
+    await node(page, 'New API').click({ timeout: TIMEOUT_CANVAS })
+    const overlay = page.locator('dialog[open]')
+    const overlayNode = (title: string) => overlay.locator('.react-flow__node').filter({ hasText: title })
+    await overlayNode('New API').hover()
+    await overlayNode('New API').getByRole('button', { name: 'Navigate to view' }).click()
+    await expect(overlay.getByText('This view exists only in this diff')).toBeVisible()
+
+    // WHEN
+    await overlay.locator(MODEL_STATE_SELECTOR).click()
+    await overlay.getByRole('option', { name: 'As-is (no diff)' }).click()
+    await overlay.locator('button:has(.tabler-icon-arrow-left)').click()
+
+    // THEN
+    await expect(overlay.getByText('This view is changed by the diff')).toBeVisible()
+    await expect(overlayNode('New API')).toBeVisible()
+    await expect(overlayNode('Legacy API')).toHaveCount(0)
+  })
 })

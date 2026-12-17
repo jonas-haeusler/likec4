@@ -1,4 +1,5 @@
 import type { DiagramView, LayoutedView, LikeC4ViewModel, ViewId } from 'likec4/model'
+import type { LikeC4ModelProviderProps, ProjectDiffs } from 'likec4/react'
 import { expectTypeOf, test } from 'vitest'
 import {
   type useLikeC4Model,
@@ -127,4 +128,8 @@ test('useLikeC4Model with valid types', () => {
 test('useLikeC4View with valid types', () => {
   expectTypeOf<typeof useLikeC4View>().parameter(0).toEqualTypeOf<typeof likec4model.Aux.ViewId>()
   expectTypeOf<typeof useLikeC4View>().returns.toEqualTypeOf<DiagramView<typeof likec4model.Aux>>()
+})
+
+test('LikeC4ModelProvider takes the project diffs', () => {
+  expectTypeOf<LikeC4ModelProviderProps['diffs']>().toEqualTypeOf<ProjectDiffs | undefined>()
 })

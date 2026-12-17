@@ -13,6 +13,14 @@ model {
 views {
   view index {
     include *
+    include api with {
+      navigateTo newApi
+    }
+  }
+
+  // This view exists only in rfc1, because rfc1 adds its element
+  view newApi of api {
+    include *
   }
 }
 

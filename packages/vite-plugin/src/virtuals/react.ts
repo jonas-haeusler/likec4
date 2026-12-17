@@ -20,12 +20,15 @@ export const LikeC4ModelProvider = ModelProvider
 export const generateProjectReactCode = (id: string, customized: boolean): string => `
 import { jsx } from "react/jsx-runtime";
 import { LikeC4ModelProvider as Provider, LikeC4View as GenericView, ReactLikeC4 as GenericReactLikeC4 } from 'likec4/react';
+import { useStore } from 'likec4/vite-plugin/internal'
+import { $diffs } from 'likec4:diffs/${id}'
 import { IconRenderer as renderIcon } from 'likec4:icons/${id}'
 import { useLikeC4Model } from 'likec4:model/${id}'
 
 function ModelProvider({ children }) {
   const likec4model = useLikeC4Model()
-  return (jsx(Provider, { likec4model, children }));
+  const diffs = useStore($diffs)
+  return (jsx(Provider, { likec4model, diffs, children }));
 }
 ${defineLikeC4ModelProvider(customized)}
 

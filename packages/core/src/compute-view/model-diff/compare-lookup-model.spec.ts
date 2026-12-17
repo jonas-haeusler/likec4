@@ -54,7 +54,7 @@ const data = (() => {
 function lookup(mode: 'as-is' | 'changes' | 'to-be') {
   const before = computeLikeC4Model(data)
   return compareLookupModel(before, {
-    diffId: 'rfc1',
+    diffId: DiffId('rfc1'),
     mode,
     view: before.view('index').$view as unknown as LayoutedView,
   })
@@ -111,7 +111,7 @@ describe('compareLookupModel', () => {
     } as unknown as ParsedLikeC4ModelData
     const before = computeLikeC4Model(withView)
     const model = compareLookupModel(before, {
-      diffId: 'rfc1',
+      diffId: DiffId('rfc1'),
       mode: 'changes',
       view: before.view('index').$view as unknown as LayoutedView,
     })
@@ -138,7 +138,7 @@ describe('compareLookupModel', () => {
       nodes: [],
       edges: [],
     } as unknown as LayoutedView
-    const model = compareLookupModel(before, { diffId: 'rfc1', mode: 'changes', view })
+    const model = compareLookupModel(before, { diffId: DiffId('rfc1'), mode: 'changes', view })
     expect(model.findView('checkout')?.title).toBe('Checkout')
   })
 })

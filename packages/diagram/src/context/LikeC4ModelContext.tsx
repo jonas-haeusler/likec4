@@ -1,12 +1,22 @@
 import type { LikeC4Model, LikeC4ViewModel } from '@likec4/core/model'
 import type * as t from '@likec4/core/types'
-import type { LayoutedView } from '@likec4/core/types'
+import type { LayoutedView, ProjectDiffs } from '@likec4/core/types'
 import { type PropsWithChildren, createContext, useContext } from 'react'
 
 type UnknownLayouted = t.aux.UnknownLayouted
 
 const LikeC4ModelContext = createContext<LikeC4Model<any> | null>(null)
 export const LikeC4ModelContextProvider = LikeC4ModelContext.Provider
+
+const LikeC4ModelDiffsContext = createContext<ProjectDiffs | null>(null)
+export const LikeC4ModelDiffsContextProvider = LikeC4ModelDiffsContext.Provider
+
+/**
+ * @returns The diffs of the nearest LikeC4ModelProvider, or null if it has none.
+ */
+export function useLikeC4ModelDiffs(): ProjectDiffs | null {
+  return useContext(LikeC4ModelDiffsContext)
+}
 
 export type CurrentViewModel = LikeC4ViewModel<UnknownLayouted, LayoutedView<UnknownLayouted>>
 

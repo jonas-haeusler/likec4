@@ -1,11 +1,15 @@
+import type { CompareViewMode } from '@likec4/core/compute-view'
 import type * as t from '@likec4/core/types'
 import type { CSSProperties, ReactNode } from 'react'
 import type { LikeC4DiagramEventHandlers, LikeC4DiagramProperties } from './LikeC4Diagram.props'
 import { cx } from '@likec4/styles/css'
 import { ErrorMessage, ViewNotFound } from './components/ViewNotFound'
+import { LikeC4ModelContextProvider } from './context/LikeC4ModelContext'
 import { customizable } from './customization/customizable'
 import { useOptionalLikeC4Model } from './hooks/useLikeC4Model'
 import { LikeC4Diagram } from './LikeC4Diagram'
+import { DiffOnlyViewNotice } from './model-diff/DiffOnlyViewNotice'
+import { useResolvedDiffView } from './model-diff/useResolvedDiffView'
 import { ShadowRoot } from './shadowroot'
 import { pickViewBounds } from './utils'
 
@@ -52,6 +56,18 @@ export type ReactLikeC4Props<A extends t.Any = t.Any> =
     /** Function to generate nonce attribute added to all generated `<style />` tags */
     styleNonce?: string | (() => string | undefined) | undefined
 
+    /**
+     * Id of the model diff to apply. An unknown id renders the view without a diff and logs a warning.
+     */
+    diff?: string | undefined
+
+    /**
+     * How to show the diff: `as-is` shows the model before it, `changes` shows both states,
+     * `to-be` shows the model after it.
+     * @default 'changes'
+     */
+    diffMode?: CompareViewMode | undefined
+
     children?: ReactNode | undefined
   }
   & Omit<LikeC4DiagramProperties<A>, 'view'>
@@ -76,9 +92,12 @@ export const ReactLikeC4 = customizable('ReactLikeC4')(
       style,
       mantineTheme,
       styleNonce,
+      diff,
+      diffMode,
       ...props
     } = properties
     const likec4model = useOptionalLikeC4Model()
+    const resolved = useResolvedDiffView({ viewId, diffId: diff ?? null, mode: diffMode, layoutType })
 
     if (!likec4model) {
       return (
@@ -87,13 +106,14 @@ export const ReactLikeC4 = customizable('ReactLikeC4')(
         </ErrorMessage>
       )
     }
-    const viewModel = likec4model.findView(viewId)
 
-    if (!viewModel) {
+    if (resolved.type === 'not-found') {
       return <ViewNotFound viewId={viewId} />
     }
 
-    if (!viewModel.isLayouted()) {
+    const viewModel = likec4model.findView(viewId)
+
+    if (viewModel && !viewModel.isLayouted()) {
       return (
         <ErrorMessage>
           LikeC4 View "${viewId}" is not layouted. Make sure you have LikeC4ModelProvider with layouted model.
@@ -101,13 +121,11 @@ export const ReactLikeC4 = customizable('ReactLikeC4')(
       )
     }
 
-    const view = layoutType !== 'auto'
-      ? viewModel.$layouted
-      : viewModel.$view
+    const view = resolved.type === 'view' ? resolved.view : null
 
-    const bounds = pickViewBounds(view, props.dynamicViewVariant)
+    const bounds = view ? pickViewBounds(view, props.dynamicViewVariant) : false
 
-    const hasNotations = !!enableNotations && (view.notation?.nodes?.length ?? 0) > 0
+    const hasNotations = !!enableNotations && (view?.notation?.nodes?.length ?? 0) > 0
 
     return (
       <ShadowRoot
@@ -121,11 +139,18 @@ export const ReactLikeC4 = customizable('ReactLikeC4')(
           className,
         )}
         style={style}>
-        <LikeC4Diagram
-          view={view}
-          enableNotations={hasNotations}
-          {...props}
-        />
+        {resolved.type === 'view'
+          ? (
+            <LikeC4ModelContextProvider value={resolved.likec4model}>
+              <LikeC4Diagram
+                view={resolved.view}
+                enableNotations={hasNotations}
+                {...props}
+                {...resolved.isComparing && { enableDynamicViewWalkthrough: false, enableCompareWithLatest: false }}
+              />
+            </LikeC4ModelContextProvider>
+          )
+          : <DiffOnlyViewNotice owners={resolved.owners} />}
       </ShadowRoot>
     )
   },

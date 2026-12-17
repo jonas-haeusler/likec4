@@ -159,16 +159,10 @@ declare module 'likec4:drawio' {
   }>
 }
 declare module 'likec4:diffs' {
-  import type { DiffSummary, LayoutedView } from 'likec4/core/types'
+  import type { ProjectDiffs } from 'likec4/core/types'
   import type { Atom, ReadableAtom } from 'likec4/vite-plugin/internal'
 
-  /**
-   * Diffs of the project, with the compare views of the views they change (by diff id, then by view id)
-   */
-  export interface ProjectDiffs {
-    diffs: DiffSummary[]
-    views: Record<string, Record<string, LayoutedView>>
-  }
+  export type { ProjectDiffs }
 
   export function loadDiffs(projectId: string): Promise<{
     $diffs: ReadableAtom<ProjectDiffs>

@@ -130,3 +130,15 @@ Both kinds of web components support the same attributes:
 | `browser`         | Whether to show views browser popup (default `true`)                                                  |
 | `dynamic-variant` | How dynamic view should be rendered<br />Possible values: `diagram` or `sequence` (default `diagram`) |
 | `color-scheme`    | Force light or dark color scheme<br />Possible values: `light` or `dark` (default: follows system)    |
+| `diff`            | Id of the [model diff](/dsl/diff/) to apply<br />An unknown id renders the view without a diff and logs a warning in the browser console |
+| `diff-mode`       | How to show the diff<br />Possible values: `as-is`, `changes` or `to-be` (default `changes`)<br />Other values fall back to `changes` |
+
+With `diff`, the element applies that [model diff](/dsl/diff/) to the view and shows it in the mode of `diff-mode`:
+
+```html
+<likec4-view view-id="index" diff="rfc1" diff-mode="to-be"></likec4-view>
+```
+
+When the project has diffs, the browser popup shows the [compare panel](/dsl/diff/#compare-the-model-before-and-after-the-diff).
+The panel opens with the diff and mode of the attributes.
+Without `diff`, a view that exists only in one diff renders with that diff selected.

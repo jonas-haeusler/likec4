@@ -130,3 +130,15 @@ Os dois tipos de Web Components oferecem os mesmos atributos:
 | `browser`         | Indica se a janela de navegação entre visões deve ser exibida (padrão: `true`)                                                  |
 | `dynamic-variant` | Define a renderização da visão dinâmica<br />Valores possíveis: `diagram` ou `sequence` (padrão: `diagram`) |
 | `color-scheme`    | Força o esquema de cores claro ou escuro<br />Valores possíveis: `light` ou `dark` (padrão: acompanha o sistema)    |
+| `diff`            | ID do [diff do modelo](/dsl/diff/) a aplicar<br />Um ID desconhecido renderiza a visão sem diff e registra um aviso no console do navegador |
+| `diff-mode`       | Como mostrar o diff<br />Valores possíveis: `as-is`, `changes` ou `to-be` (padrão: `changes`)<br />Outros valores usam `changes` |
+
+Com `diff`, o elemento aplica esse [diff do modelo](/dsl/diff/) à visão e a mostra no modo de `diff-mode`:
+
+```html
+<likec4-view view-id="index" diff="rfc1" diff-mode="to-be"></likec4-view>
+```
+
+Quando o projeto tem diffs, a janela de navegação mostra o [painel de comparação](/dsl/diff/#compare-the-model-before-and-after-the-diff).
+O painel abre com o diff e o modo dos atributos.
+Sem `diff`, uma visão que existe apenas em um diff aparece com esse diff selecionado.

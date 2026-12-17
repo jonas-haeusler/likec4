@@ -1,3 +1,4 @@
+import type { CompareViewMode } from '@likec4/core/compute-view'
 import type * as t from '@likec4/core/types'
 import type { CSSProperties, ReactNode } from 'react'
 import type {
@@ -15,9 +16,14 @@ import { useState } from 'react'
 import { isBoolean } from 'remeda'
 import { FitViewPaddings } from './base/const'
 import { ErrorMessage } from './components/ViewNotFound'
+import { LikeC4ModelContextProvider, useLikeC4ModelDiffs } from './context/LikeC4ModelContext'
 import { customizable } from './customization/customizable'
 import { useOptionalLikeC4Model } from './hooks/useLikeC4Model'
+import { useUpdateEffect } from './hooks/useUpdateEffect'
 import { LikeC4Diagram } from './LikeC4Diagram'
+import { DiffOnlyViewNotice } from './model-diff/DiffOnlyViewNotice'
+import { ModelDiffPanel } from './model-diff/ModelDiffPanel'
+import { useResolvedDiffView } from './model-diff/useResolvedDiffView'
 import { Overlay } from './overlays/overlay/Overlay'
 import { ShadowRoot } from './shadowroot'
 import { stopPropagation } from './utils'
@@ -153,6 +159,18 @@ export interface LikeC4ViewProps<A extends t.Any = t.Any> {
    * @default 'diagram'
    */
   dynamicViewVariant?: t.DynamicViewDisplayVariant | undefined
+
+  /**
+   * Id of the model diff to apply. An unknown id renders the view without a diff and logs a warning.
+   */
+  diff?: string | undefined
+
+  /**
+   * How to show the diff: `as-is` shows the model before it, `changes` shows both states,
+   * `to-be` shows the model after it.
+   * @default 'changes'
+   */
+  diffMode?: CompareViewMode | undefined
 
   /**
    * Enable popup with element details
@@ -389,15 +407,39 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
     reactFlowProps,
     renderNodes,
     children,
+    diff,
+    diffMode,
     ...props
   } = properties
   const likec4model = useOptionalLikeC4Model()
+  const diffs = useLikeC4ModelDiffs()
   const [layoutType, setLayoutType] = useState(initialLayoutType)
   const [browserViewId, _onNavigateTo] = useState(null as t.aux.ViewId<t.aux.UnknownLayouted> | null)
+
+  const inline = useResolvedDiffView({ viewId, diffId: diff ?? null, mode: diffMode, layoutType: initialLayoutType })
+
+  // The overlay keeps its own diff and mode until the element unmounts or the props change
+  const [overlayDiff, setOverlayDiff] = useState({ diffId: diff ?? null, mode: diffMode ?? 'changes' })
+  useUpdateEffect(() => {
+    setOverlayDiff({ diffId: diff ?? null, mode: diffMode ?? 'changes' })
+  }, [diff, diffMode])
+  const resolvedBrowser = useResolvedDiffView({
+    viewId: browserViewId,
+    diffId: overlayDiff.diffId,
+    mode: overlayDiff.mode,
+    layoutType,
+  })
+  const browserDiffId = resolvedBrowser.type === 'not-found' ? null : resolvedBrowser.diffId
+
   const onNavigateTo = (viewId: t.aux.ViewId<t.aux.UnknownLayouted> | null) => {
     // reset layout type if we navigate to a different view
     if (viewId && viewId !== browserViewId) {
       setLayoutType(initialLayoutType)
+    }
+    // A view that exists only in one diff shows that diff even when the overlay holds no diff.
+    // The overlay keeps the shown diff when it leaves the view, as useSelectOwnerDiff does in the app.
+    if (browserViewId) {
+      setOverlayDiff(current => ({ ...current, diffId: browserDiffId }))
     }
     _onNavigateTo(viewId)
   }
@@ -419,7 +461,7 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
   const projectId = likec4model.projectId
   const viewModel = likec4model.findView(viewId)
 
-  if (!viewModel) {
+  if (inline.type === 'not-found') {
     return (
       <ErrorMessage>
         LikeC4 View <code>{viewId}</code> not found in LikeC4Model.<br />
@@ -428,7 +470,7 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
     )
   }
 
-  if (!viewModel.isLayouted()) {
+  if (viewModel && !viewModel.isLayouted()) {
     return (
       <ErrorMessage>
         LikeC4 View <code>{viewId}</code> is not layouted.<br />
@@ -437,19 +479,11 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
     )
   }
 
-  // Use initialLayoutType to determine which view to use
+  const view = inline.type === 'view' ? inline.view : null
 
-  const view = initialLayoutType !== 'auto'
-    ? viewModel.$layouted
-    : viewModel.$view
+  const browserView = resolvedBrowser.type === 'view' ? resolvedBrowser.view : null
 
-  const browserViewModel = browserViewId ? likec4model.findView(browserViewId) : null
-
-  const browserView = layoutType !== 'auto'
-    ? browserViewModel?.$layouted
-    : browserViewModel?.$view
-
-  const hasNotations = !!enableNotations && (view.notation?.nodes?.length ?? 0) > 0
+  const hasNotations = !!enableNotations && (view?.notation?.nodes?.length ?? 0) > 0
 
   const browserViewHasNotations = (browserView?.notation?.nodes?.length ?? 0) > 0
 
@@ -457,7 +491,9 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
 
   const browserProps = isBoolean(browser) ? {} : browser
 
-  const bounds = pickViewBounds(view, props.dynamicViewVariant)
+  const bounds = view ? pickViewBounds(view, props.dynamicViewVariant) : false
+
+  const hasDiffs = !!diffs && diffs.diffs.length > 0
 
   return (
     <ShadowRoot
@@ -471,72 +507,109 @@ export const LikeC4View = customizable('LikeC4View')(<A extends t.Any = t.Any>(p
         className,
       )}
       style={style}>
-      <LikeC4Diagram<A>
-        view={view}
-        projectId={projectId}
-        pannable={pannable}
-        zoomable={zoomable}
-        background={background}
-        fitView
-        fitViewPadding={FitViewPaddings.default}
-        enableNotations={hasNotations}
-        enableDynamicViewWalkthrough={enableDynamicViewWalkthrough}
-        showNavigationButtons={showNavigationButtons}
-        enableCompareWithLatest={false}
-        enableFocusMode={enableFocusMode}
-        enableRelationshipDetails={enableRelationshipDetails}
-        enableElementDetails={enableElementDetails}
-        enableRelationshipBrowser={enableRelationshipBrowser}
-        enableElementTags={false}
-        enableNotes={enableNotes}
-        controls={controls}
-        reduceGraphics={reduceGraphics}
-        className={cx(
-          'likec4-static-view',
-          isBrowserEnabled && cssInteractive,
-        )}
-        // We may have multiple embedded views on the same page
-        // so we don't want enable search and hotkeys
-        enableSearch={false}
-        {...isBrowserEnabled && {
-          onCanvasClick: onNavigateToThisView,
-          onNodeClick: onNavigateToThisView,
-          onEdgeClick: onNavigateToThisView,
-        }}
-        reactFlowProps={reactFlowProps}
-        renderNodes={renderNodes}
-        {...props}
-      >
-        {children}
-      </LikeC4Diagram>
-      {browserView && (
-        <Overlay onClose={closeBrowser}>
-          <LikeC4Diagram<A>
-            view={browserView}
-            projectId={projectId}
-            pannable
-            zoomable
-            background="dots"
-            onNavigateTo={onNavigateTo}
-            showNavigationButtons
-            enableDynamicViewWalkthrough
-            enableFocusMode
-            enableRelationshipBrowser
-            enableElementDetails
-            enableRelationshipDetails
-            enableSearch
-            enableElementTags
-            enableNotes
-            enableCompareWithLatest
-            controls
-            fitView
-            {...props}
-            fitViewPadding={FitViewPaddings.withControls}
-            {...browserProps}
-            enableNotations={browserViewHasNotations && (browserProps.enableNotations ?? true)}
-            renderNodes={renderNodes}
-            onLayoutTypeChange={setLayoutType}
+      {inline.type === 'view'
+        ? (
+          <LikeC4ModelContextProvider value={inline.likec4model}>
+            <LikeC4Diagram<A>
+              view={inline.view}
+              projectId={projectId}
+              pannable={pannable}
+              zoomable={zoomable}
+              background={background}
+              fitView
+              fitViewPadding={FitViewPaddings.default}
+              enableNotations={hasNotations}
+              enableDynamicViewWalkthrough={!inline.isComparing && enableDynamicViewWalkthrough}
+              showNavigationButtons={showNavigationButtons}
+              enableCompareWithLatest={false}
+              enableFocusMode={enableFocusMode}
+              enableRelationshipDetails={enableRelationshipDetails}
+              enableElementDetails={enableElementDetails}
+              enableRelationshipBrowser={enableRelationshipBrowser}
+              enableElementTags={false}
+              enableNotes={enableNotes}
+              controls={controls}
+              reduceGraphics={reduceGraphics}
+              className={cx(
+                'likec4-static-view',
+                isBrowserEnabled && cssInteractive,
+              )}
+              // We may have multiple embedded views on the same page
+              // so we don't want enable search and hotkeys
+              enableSearch={false}
+              {...isBrowserEnabled && {
+                onCanvasClick: onNavigateToThisView,
+                onNodeClick: onNavigateToThisView,
+                onEdgeClick: onNavigateToThisView,
+              }}
+              reactFlowProps={reactFlowProps}
+              renderNodes={renderNodes}
+              {...props}
+            >
+              {children}
+            </LikeC4Diagram>
+          </LikeC4ModelContextProvider>
+        )
+        : (
+          <DiffOnlyViewNotice
+            owners={inline.owners}
+            onClick={isBrowserEnabled ? onNavigateToThisView : undefined}
           />
+        )}
+      {browserViewId && (
+        <Overlay onClose={closeBrowser}>
+          {resolvedBrowser.type === 'view' && (
+            <LikeC4ModelContextProvider value={resolvedBrowser.likec4model}>
+              <LikeC4Diagram<A>
+                view={resolvedBrowser.view}
+                projectId={projectId}
+                pannable
+                zoomable
+                background="dots"
+                onNavigateTo={onNavigateTo}
+                showNavigationButtons
+                enableFocusMode
+                enableRelationshipBrowser
+                enableElementDetails
+                enableRelationshipDetails
+                enableSearch
+                enableElementTags
+                enableNotes
+                controls
+                fitView
+                {...props}
+                fitViewPadding={FitViewPaddings.withControls}
+                {...browserProps}
+                enableDynamicViewWalkthrough={!resolvedBrowser.isComparing &&
+                  (browserProps.enableDynamicViewWalkthrough ?? true)}
+                enableCompareWithLatest={!resolvedBrowser.isComparing && (browserProps.enableCompareWithLatest ?? true)}
+                enableNotations={browserViewHasNotations && (browserProps.enableNotations ?? true)}
+                renderNodes={renderNodes}
+                onLayoutTypeChange={setLayoutType}
+              />
+            </LikeC4ModelContextProvider>
+          )}
+          {resolvedBrowser.type === 'pick-diff' && (
+            <Box pos="absolute" inset="0" display="flex" alignItems="center" justifyContent="center" p="8">
+              <DiffOnlyViewNotice owners={resolvedBrowser.owners} />
+            </Box>
+          )}
+          {hasDiffs && (
+            <Box
+              pos="absolute"
+              top={'[56px]'}
+              right={'4'}
+              zIndex={'dropdown'}>
+              <ModelDiffPanel
+                diffs={diffs.diffs}
+                diffId={browserDiffId}
+                onDiffChange={diffId => setOverlayDiff(current => ({ ...current, diffId }))}
+                mode={overlayDiff.mode}
+                onModeChange={mode => setOverlayDiff(current => ({ ...current, mode }))}
+                viewStatus={resolvedBrowser.type === 'view' ? resolvedBrowser.status : null}
+              />
+            </Box>
+          )}
           <Box
             pos="absolute"
             top={'4'}

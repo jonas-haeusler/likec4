@@ -34,6 +34,7 @@ export type {
 export {
   LikeC4ModelProvider,
   type LikeC4ModelProviderProps,
+  type ProjectDiffs,
 } from './LikeC4ModelProvider'
 
 export {
