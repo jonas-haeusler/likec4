@@ -1,9 +1,9 @@
-import type { LayoutedView, ModelDiff, ParsedLikeC4ModelData } from '@likec4/core/types'
-import { Builder } from '@likec4/core/builder'
-import { computeLikeC4Model } from '@likec4/core/compute-view'
-import { _stage, _type, DiffId, ViewId } from '@likec4/core/types'
+import type { LayoutedView, ModelDiff, ParsedLikeC4ModelData } from '../../types'
 import { describe, expect, it } from 'vitest'
-import { compareLookupModel } from './compare-model'
+import { Builder } from '../../builder'
+import { _stage, _type, DiffId, ViewId } from '../../types'
+import { computeLikeC4Model } from '../compute-view'
+import { compareLookupModel } from './compare-lookup-model'
 
 const data = (() => {
   const parsed: ParsedLikeC4ModelData = Builder

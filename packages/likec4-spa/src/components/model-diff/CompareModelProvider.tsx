@@ -1,8 +1,8 @@
 import type { LayoutedView } from '@likec4/core'
+import { compareLookupModel } from '@likec4/core/compute-view'
 import { LikeC4ModelProvider } from '@likec4/diagram'
 import { type PropsWithChildren, useMemo } from 'react'
 import { useProjectModel } from '../../hooks'
-import { compareLookupModel } from './compare-model'
 import { useModelDiffState } from './state'
 
 /**

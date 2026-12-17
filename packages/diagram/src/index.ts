@@ -147,4 +147,6 @@ export {
 
 export { defineLikeC4Webcomponent } from './webcomponent/defineWebcomponent'
 
+export { ModelDiffPanel, type ModelDiffPanelProps, type ModelDiffViewStatus } from './model-diff/ModelDiffPanel'
+
 export { ViewIcon } from './components/ViewIcon'
